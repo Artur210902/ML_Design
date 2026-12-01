@@ -111,3 +111,7 @@ YAML/TOML/JSON, поиск приватных ключей, gitleaks, запре
 python scripts/evaluate_hw3.py
 python -m pytest -q
 ```
+
+## ДЗ4
+
+[HTTP-сервис и нагрузочный тест](reports/hw4/README.md). Запуск: `python -m src.inference`. Архивный режим использует ответы из ДЗ3 и работает без API-ключей.
