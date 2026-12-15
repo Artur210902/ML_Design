@@ -1,10 +1,14 @@
 # ruff: noqa: S310 - URLs come from the loopback HTTP fixture
+import hashlib
+import io
 import json
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
+from scripts.evaluate_hw3 import evaluate
+from scripts.load_hw4 import REFERENCE_PATH, expected_response, request
 
 from src.inference import ROOT, Predictor, make_server
 
@@ -20,17 +24,79 @@ def api():
     thread.join()
 
 
-def test_http_matches_measured_policy(api):
-    data = json.loads((ROOT / "data/hw3/experiment.json").read_text())
-    ids = [r["finding"]["id"] for r in data["runs"][0]["records"]]
-    req = Request(api + "/predict", data=json.dumps({"ids": ids}).encode())
+SNAPSHOT = ROOT / "data/hw3/experiment.json"
+
+
+@pytest.fixture
+def reference():
+    data = json.loads(REFERENCE_PATH.read_text())
+    assert data["snapshot_sha256"] == hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest()
+    return data
+
+
+@pytest.mark.parametrize(
+    ("policy", "metrics_name", "kept_count"),
+    [("baseline", "baseline", 74), ("single", "single_pass_runs", 63), ("mvp", "consensus", 68)],
+)
+def test_http_matches_frozen_reference_and_hw3_metrics(
+    api, reference, policy, metrics_name, kept_count
+):
+    raw = json.loads(SNAPSHOT.read_text())
+    findings = {row["finding"]["id"]: row["finding"] for row in raw["runs"][0]["records"]}
+    assert len(reference["findings"]) == 74
+    assert reference["findings"].keys() == findings.keys()
+    ids = list(reversed(reference["findings"]))
+    req = Request(api + "/predict", data=json.dumps({"ids": ids, "policy": policy}).encode())
     with urlopen(req, timeout=5) as response:
         result = json.load(response)
-    assert result == Predictor(ROOT / "data/hw3/experiment.json").predict({"ids": ids})
-    high = {
-        r["finding"]["id"] for r in data["runs"][0]["records"] if r["finding"]["severity"] == "high"
-    }
-    assert all(r["keep"] for r in result["results"] if r["id"] in high)
+
+    assert result == expected_response(reference, ids, policy)
+    kept = [findings[row["id"]] for row in result["results"] if row["keep"]]
+    assert len(kept) == kept_count
+    metrics = json.loads((ROOT / "reports/hw3_metrics.json").read_text())[metrics_name]
+    if policy == "single":
+        metrics = metrics[0]
+    assert evaluate(kept, raw["seeds"]) == metrics
+
+
+@pytest.mark.parametrize(
+    ("problem", "error"),
+    [
+        ("missing_run", "three archived runs"),
+        ("empty_run", "empty finding set"),
+        ("duplicate", "duplicate finding ID"),
+        ("missing_id", "finding IDs differ"),
+        ("changed_metadata", "finding metadata changed"),
+    ],
+)
+def test_rejects_inconsistent_archive(tmp_path, problem, error):
+    data = json.loads(SNAPSHOT.read_text())
+    records = data["runs"][1]["records"]
+    if problem == "missing_run":
+        data["runs"].pop()
+    elif problem == "empty_run":
+        records.clear()
+    elif problem == "duplicate":
+        records.append(records[0])
+    elif problem == "missing_id":
+        records.pop()
+    elif problem == "changed_metadata":
+        records[0]["finding"]["severity"] = "critical"
+    path = tmp_path / "snapshot.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=error):
+        Predictor(path)
+
+
+@pytest.mark.parametrize("body", [b'{"results":[{}]}', b"not-json"])
+def test_load_client_rejects_bad_body_even_on_http_200(monkeypatch, body):
+    response = io.BytesIO(body)
+    response.status = 200
+    monkeypatch.setattr("scripts.load_hw4.urllib.request.urlopen", lambda *a, **k: response)
+    expected = {"results": [{"id": "test", "keep": True}]}
+    status, _, correct = request("http://127.0.0.1/predict", b"{}", expected)
+    assert status == 200
+    assert not correct
 
 
 @pytest.mark.parametrize(

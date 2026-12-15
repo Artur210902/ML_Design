@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from scripts.evaluate_hw3 import keep_consensus
+from scripts.evaluate_hw3 import keep_consensus, validate_archived_runs
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BODY = 16384
@@ -19,19 +19,9 @@ class Predictor:
         raw = Path(path).read_bytes()
         self.version = hashlib.sha256(raw).hexdigest()
         data = json.loads(raw)
-        self.model = data["runs"][0]["model"]
-        self.findings = {}
-        self.votes = {}
-        for run in data["runs"]:
-            for row in run["records"]:
-                f = row["finding"]
-                fid = f["id"]
-                if fid in self.findings and self.findings[fid] != f:
-                    raise ValueError("inconsistent snapshot")
-                self.findings[fid] = f
-                self.votes.setdefault(fid, []).append(row["verdict"])
-        if any(len(v) != 3 for v in self.votes.values()):
-            raise ValueError("three archived runs required")
+        runs = data["runs"]
+        self.findings, self.votes = validate_archived_runs(runs)
+        self.model = runs[0]["model"]
 
     def predict(self, payload):
         if not isinstance(payload, dict) or set(payload) - {"ids", "policy"}:
