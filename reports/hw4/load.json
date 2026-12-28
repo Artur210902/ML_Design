@@ -1,0 +1,135 @@
+{
+  "client": "Linux-6.19.14+kali-amd64-x86_64-with-glibc2.43",
+  "python": "3.13.12",
+  "cpu": "",
+  "transport": "loopback HTTP/1.1; new connection per request",
+  "warmup": 50,
+  "provider": "archive; zero external LLM calls",
+  "rows": [
+    {
+      "concurrency": 1,
+      "repeat": 1,
+      "requests": 1000,
+      "seconds": 0.7515076280105859,
+      "rps": 1330.6584826653466,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 0.5589179927483201,
+      "p95_ms": 1.3790760422125459,
+      "p99_ms": 2.342886058613658
+    },
+    {
+      "concurrency": 1,
+      "repeat": 2,
+      "requests": 1000,
+      "seconds": 0.9715291389729828,
+      "rps": 1029.305205459009,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 0.7385479984804988,
+      "p95_ms": 1.945427036844194,
+      "p99_ms": 4.19848202727735
+    },
+    {
+      "concurrency": 1,
+      "repeat": 3,
+      "requests": 1000,
+      "seconds": 0.7360102890525013,
+      "rps": 1358.6766582941991,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 0.5747450049966574,
+      "p95_ms": 1.2986509827896953,
+      "p99_ms": 2.3241069866344333
+    },
+    {
+      "concurrency": 8,
+      "repeat": 1,
+      "requests": 1000,
+      "seconds": 0.5966624289285392,
+      "rps": 1675.9895571030963,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 4.073705989867449,
+      "p95_ms": 8.502238080836833,
+      "p99_ms": 12.023317976854742
+    },
+    {
+      "concurrency": 8,
+      "repeat": 2,
+      "requests": 1000,
+      "seconds": 0.7054858070332557,
+      "rps": 1417.4629596097052,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 5.10632898658514,
+      "p95_ms": 10.392213938757777,
+      "p99_ms": 13.437907095067203
+    },
+    {
+      "concurrency": 8,
+      "repeat": 3,
+      "requests": 1000,
+      "seconds": 0.6248518330976367,
+      "rps": 1600.3793972126257,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 4.727525054477155,
+      "p95_ms": 7.6958040008321404,
+      "p99_ms": 10.309039033018053
+    },
+    {
+      "concurrency": 32,
+      "repeat": 1,
+      "requests": 1000,
+      "seconds": 0.5800113610457629,
+      "rps": 1724.1041592650804,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 16.156937927007675,
+      "p95_ms": 27.12059603072703,
+      "p99_ms": 29.18797405436635
+    },
+    {
+      "concurrency": 32,
+      "repeat": 2,
+      "requests": 1000,
+      "seconds": 0.6378118939464912,
+      "rps": 1567.8603824906006,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 18.207230954430997,
+      "p95_ms": 29.683033004403114,
+      "p99_ms": 34.75894907023758
+    },
+    {
+      "concurrency": 32,
+      "repeat": 3,
+      "requests": 1000,
+      "seconds": 0.640816209022887,
+      "rps": 1560.5098402938252,
+      "status_counts": {
+        "200": 1000
+      },
+      "p50_ms": 19.40306299366057,
+      "p95_ms": 28.759608045220375,
+      "p99_ms": 33.07378804311156
+    }
+  ],
+  "environment": {
+    "cpu_model": "Intel(R) Core(TM) Ultra 5 125U",
+    "logical_cpus": 4,
+    "memory_total_kib": "9375192",
+    "date": "2026-12-01",
+    "server": "Python stdlib ThreadingHTTPServer; one process; slots=16; backlog=128",
+    "topology": "client and server on same host; no resource isolation"
+  }
+}
