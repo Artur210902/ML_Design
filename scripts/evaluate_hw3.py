@@ -109,22 +109,37 @@ def paired_intervals(baseline, model, seeds, iterations=1000):
     }
 
 
+def validate_archived_runs(runs):
+    """Return one finding and three ordered verdicts per ID."""
+    if len(runs) != 3:
+        raise ValueError("three archived runs required")
+
+    findings = {}
+    votes = defaultdict(list)
+    for index, run in enumerate(runs, start=1):
+        ids = set()
+        for row in run["records"]:
+            finding = row["finding"]
+            fid = finding["id"]
+            if fid in ids:
+                raise ValueError(f"duplicate finding ID in run {index}: {fid}")
+            ids.add(fid)
+            if index == 1:
+                findings[fid] = finding
+            elif fid in findings and findings[fid] != finding:
+                raise ValueError(f"finding metadata changed in run {index}: {fid}")
+            votes[fid].append(row["verdict"])
+        if not ids:
+            raise ValueError(f"empty finding set in run {index}")
+        if ids != findings.keys():
+            raise ValueError(f"finding IDs differ in run {index}")
+    return findings, dict(votes)
+
+
 def run():
     data = json.loads(Path("data/hw3/experiment.json").read_text())
     seeds, runs = data["seeds"], data["runs"]
-    pools = [{r["finding"]["id"] for r in run["records"]} for run in runs]
-    if not all(pool == pools[0] for pool in pools):
-        raise ValueError("Runs must contain the same finding IDs")
-    for run in runs:
-        if len(run["records"]) != len(pools[0]):
-            raise ValueError("Duplicate finding ID")
-    first = {r["finding"]["id"]: r["finding"] for r in runs[0]["records"]}
-    votes = defaultdict(list)
-    for run in runs:
-        for row in run["records"]:
-            if row["finding"] != first[row["finding"]["id"]]:
-                raise ValueError("Finding changed between runs")
-            votes[row["finding"]["id"]].append(row["verdict"])
+    first, votes = validate_archived_runs(runs)
     baseline = evaluate(list(first.values()), seeds)
     single = [
         evaluate([r["finding"] for r in run["records"] if keep_single(r)], seeds) for run in runs
