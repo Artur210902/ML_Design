@@ -26,3 +26,17 @@ data/
 *.sqlite
 *.db
 *.log
+
+# Публичный обезличенный снимок эксперимента ДЗ3
+!data/
+data/*
+!data/hw3/
+data/hw3/*
+!data/hw3/experiment.json
+!data/hw3/provenance.json
+
+# Эталон ДЗ4 и локальный отчёт повторного прогона
+!data/hw4/
+data/hw4/*
+!data/hw4/expected_predictions.json
+/reports/hw4/load_verified.json
